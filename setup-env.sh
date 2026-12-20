@@ -3,7 +3,7 @@ set -e
 
 KATAGO_BACKEND=${1^^}
 WEIGHT_FILE=$2
-RELEASE_VERSION=v1.4.1
+RELEASE_VERSION=v1.5.0
 GPU_NAME=`nvidia-smi -q | grep "Product Name" | cut -d":" -f2 | tr -cd '[:alnum:]._-'`
 #GPU_NAME=TeslaT4
 
@@ -108,7 +108,7 @@ elif [ "$KATAGO_BACKEND" == "TENSORRT" ]; then
     fi
   fi
   if [ "$GPU_NAME" == "TeslaT4" ] && env |grep "^COLAB" &>/dev/null; then
-    wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/v1.4.0-file/trtcache.tar.xz" -O trtcache.tar.xz
+    wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/v1.5.0-file.1/trtcache.tar.xz" -O trtcache.tar.xz
     tar -C ~ -xf trtcache.tar.xz
   fi
 fi
