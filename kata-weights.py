@@ -260,7 +260,7 @@ if not os.path.isdir('./data/weights'):
         confirmation = input(f'\033[7mThe file will be downloaded to "{model_path}". Continue? (Y/N) \033[0m\n')
     if not confirmation.lower() == "y":
         sys.exit(1)
-command = f'wget --retry-on-host-error --retry-on-http-error=500 -t3 -L "{model_url}" -O {model_path}'
+command = f'wget --retry-on-host-error --retry-on-http-error=500 -T10 -t6 -L "{model_url}" -O {model_path}'
 status = os.system(command)
 if not status == 0:
     print('ERROR: An error occurred during the download process.')

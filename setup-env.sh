@@ -69,7 +69,7 @@ cp ./data/bins/gtp_human5k_example.cfg ./data/configs/human_gtp.cfg
 # download weights
 wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/$RELEASE_VERSION/kata-weights.py" -O kata-weights.py
 python3 ./kata-weights.py "$WEIGHT_FILE" "$KATAGO_BACKEND"
-wget --retry-on-http-error=500 -T 10 -t 5 -c -O ./data/weights/human.bin.gz "https://media.katagotraining.org/uploaded/networks/models_extra/b18c384nbt-humanv0.bin.gz"
+wget --retry-on-host-error --retry-on-http-error=500 -T 10 -t 5 -c -O ./data/weights/human.bin.gz "https://media.katagotraining.org/uploaded/networks/models_extra/b18c384nbt-humanv0.bin.gz"
 
 # install dependencies
 if [ "$KATAGO_BACKEND" == "CUDA" ]; then
