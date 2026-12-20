@@ -6,6 +6,8 @@ RELEASE_VERSION=v1.4.1
 GPU_NAME=`nvidia-smi -q | grep "Product Name" | cut -d":" -f2 | tr -cd '[:alnum:]._-'`
 #GPU_NAME=TeslaT4
 
+ldconfig &>/dev/null
+
 if [ "$KATAGO_BACKEND" == "AUTO" ]; then
   KATAGO_BACKEND="CUDA"
 fi
@@ -29,6 +31,13 @@ if [ -f ./cuda-keyring.deb ]; then
 fi
 apt-get update -qq -y
 
+CUDA_VERSION=0
+if ldconfig -p |grep 'libcudart\.so\.12' >/dev/null 2>&1; then
+  CUDA_VERSION=12
+elif ldconfig -p |grep 'libcudart\.so\.13' >/dev/null 2>&1; then
+  CUDA_VERSION=13
+fi
+
 mkdir -p /content
 cd /content
 wget -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/$RELEASE_VERSION/work.zip" -O work.zip
@@ -41,9 +50,17 @@ if [[ ! $KATAGO_BACKEND =~ ^TENSORRT$|^CUDA$ ]]; then
   KATAGO_BACKEND="CUDA"
 fi
 if [[ $KATAGO_BACKEND == TENSORRT ]]; then
-  wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.18.1/katago-v1.18.1-trt10.2.0-cuda12.5-linux-x64.zip" -O ./katago.zip
+  if [[ $CUDA_VERSION == 12 ]]; then
+    wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-trt10.2.0-cuda12.5-linux-x64.zip" -O ./katago.zip
+  else
+    wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-trt10.16.1-cuda13.2-linux-x64.zip" -O ./katago.zip
+  fi
 elif [[ $KATAGO_BACKEND == CUDA ]]; then
-  wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.18.2/katago-v1.18.2-cuda12.5-cudnn9.8.0-linux-x64.zip" -O ./katago.zip
+  if [[ $CUDA_VERSION == 12 ]]; then
+    wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-cuda12.5-cudnn9.8.0-linux-x64.zip" -O ./katago.zip
+  else
+    wget -T 10 -t 5 "https://github.com/lightvector/KataGo/releases/download/v1.19.0/katago-v1.19.0-cuda13.2-cudnn9.24.0-linux-x64.zip" -O ./katago.zip
+  fi
 fi
 unzip -od data/bins ./katago.zip
 chmod 755 ./data/bins/katago
@@ -55,24 +72,40 @@ python3 ./kata-weights.py "$WEIGHT_FILE" "$KATAGO_BACKEND"
 wget --retry-on-http-error=500 -T 10 -t 5 -c -O ./data/weights/human.bin.gz "https://media.katagotraining.org/uploaded/networks/models_extra/b18c384nbt-humanv0.bin.gz"
 
 # install dependencies
-ldconfig &>/dev/null
 if [ "$KATAGO_BACKEND" == "CUDA" ]; then
-  if ! ldconfig -p |grep 'libcudnn\.so\.9' &>/dev/null; then
-    apt-get install -y --allow-change-held-packages --allow-downgrades libcudnn9-cuda-12=9.8.0.87-1
-  fi
-  if ! ldconfig -p |grep 'libcublas\.so\.12' &>/dev/null; then
-    apt-get download -y libcublas-12-5
-    dpkg -x libcublas-12-5*.deb .
-    mv ./usr /
-    rm -f libcublas-12-5*.deb
-    echo '/usr/local/cuda-12.5/lib64' >/etc/ld.so.conf.d/libcublas12.conf
+  if [[ $CUDA_VERSION == 12 ]]; then
+    if ! ldconfig -p |grep 'libcudnn\.so\.9' &>/dev/null; then
+      apt-get install -y --allow-change-held-packages --allow-downgrades libcudnn9-cuda-12=9.8.0.87-1
+    fi
+    if ! ldconfig -p |grep 'libcublas\.so\.12' &>/dev/null; then
+      apt-get install -y libcublas-12-5
+    fi
+    if ! ldconfig -p |grep 'libnvrtc\.so\.12' &>/dev/null; then
+      apt-get install -y cuda-nvrtc-12-5
+    fi
+  else
+    if ! ldconfig -p |grep 'libcudnn\.so\.9' &>/dev/null; then
+      apt-get install -y --allow-change-held-packages --allow-downgrades libcudnn9-cuda-13=9.24.0.43-1
+    fi
+    if ! ldconfig -p |grep 'libcublas\.so\.13' &>/dev/null; then
+      apt-get install -y libcublas-13-2
+    fi
+    if ! ldconfig -p |grep 'libnvrtc\.so\.13' &>/dev/null; then
+      apt-get install -y cuda-nvrtc-13-2
+    fi
   fi
 elif [ "$KATAGO_BACKEND" == "TENSORRT" ]; then
-  if ! ldconfig -p |grep 'libnvinfer\.so\.10' &>/dev/null; then
-    wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvinfer10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvinfer10.deb
-    wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvonnxparsers10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvonnxparsers10.deb
-    dpkg -i libnvinfer10.deb libnvonnxparsers10.deb
-    rm -f libnvinfer10.deb libnvonnxparsers10.deb
+  if [[ $CUDA_VERSION == 12 ]]; then
+    if ! ldconfig -p |grep 'libnvinfer\.so\.10' &>/dev/null; then
+      wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvinfer10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvinfer10.deb
+      wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvonnxparsers10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvonnxparsers10.deb
+      dpkg -i libnvinfer10.deb libnvonnxparsers10.deb
+      rm -f libnvinfer10.deb libnvonnxparsers10.deb
+    fi
+  else
+    if ! ldconfig -p |grep 'libnvinfer\.so\.10' &>/dev/null; then
+      apt-get install -y libnvinfer10=10.16.1.11-1+cuda13.2 libnvonnxparsers10=10.16.1.11-1+cuda13.2
+    fi
   fi
   if [ "$GPU_NAME" == "TeslaT4" ] && env |grep "^COLAB" &>/dev/null; then
     wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/v1.4.0-file/trtcache.tar.xz" -O trtcache.tar.xz
