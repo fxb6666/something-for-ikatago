@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 KATAGO_BACKEND=${1^^}
 WEIGHT_FILE=$2
@@ -17,7 +18,6 @@ fi
 echo "Using GPU: " $GPU_NAME
 echo "Using Katago Backend: " $KATAGO_BACKEND
 echo "Using Katago Weight: " $WEIGHT_FILE
-[ -z "$GPU_NAME" ] && { printf '%b\n' '\e[33;1mWARN: Unknown GPU.\e[0m'; sleep 3; }
 
 source /etc/os-release
 if [ "$VERSION_ID" == "22.04" ] && [ ! -f /etc/apt/sources.list.d/cuda-ubuntu2204-x86_64.list ]; then
