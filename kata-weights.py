@@ -56,7 +56,7 @@ def get_group1(pattern, string):
     else:
         return None
 
-def get_page(url, get_content=True):
+def get_resp(url, get_content=True):
     for i in range(2):
         try:
             user_agent = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
@@ -110,7 +110,7 @@ if model_url == None and not regexp:
             url="https://katagotraining.org/api/networks/newest_training/?format=json"
         else:
             url="https://katagotraining.org/api/networks/get_strongest/?format=json"
-        response, content_ = get_page(url)
+        response, content_ = get_resp(url)
         info = json.loads(content_)
         model_url = info['model_file']
     else:
@@ -141,7 +141,7 @@ if model_url == None:
     # 方法1，'lxml'模块可用时，使用'lxml'模块获取模型链接
     if use_lxml:
         url = "https://katagotraining.org/networks/"
-        response, content_ = get_page(url)
+        response, content_ = get_resp(url)
         # 解析 HTML 表格
         tree = lxml.html.fromstring(content_)
         table = tree.xpath('//table[@class="table mt-3"]')[0]
@@ -171,7 +171,7 @@ if model_url == None:
     else:
         base_url = "https://katagotraining.org/api/networks/?format=json&page={}" #每页20个模型
         url = 'https://katagotraining.org/api/networks-for-elo/?format=json' #更新较慢
-        response, content_ = get_page(url)
+        response, content_ = get_resp(url)
         infos = json.loads(content_)
         numModels = len(infos)
         total_numPages = (numModels - 1) // 20 + 1
@@ -190,7 +190,7 @@ if model_url == None:
         for n in range(start_page, start_page + numPagesToSearch):
             urls.append(base_url.format(n))
         with ThreadPoolExecutor(max_workers=numPagesToSearch) as executor:
-            futures = [executor.submit(get_page, url) for url in urls] #多线程获取网页
+            futures = [executor.submit(get_resp, url) for url in urls] #多线程获取json
             max_lower_elo = -1
             for future in futures:
                 response, content_ = future.result()
@@ -219,7 +219,7 @@ model_name = unquote(model_url.split("/")[-1].split("?")[0])
 model_type = get_group1("(b[0-9]{1,3}c[0-9]{2,4}(?:x[0-9]+)?)", model_name)
 if model_type == None:
     # 获取远程文件名
-    response = get_page(model_url, False)
+    response = get_resp(model_url, False)
     content_disposition = response.headers.get('Content-Disposition')
     if content_disposition:
         filename = None
@@ -261,10 +261,30 @@ if not os.path.isdir('./data/weights'):
     if not confirmation.lower() == "y":
         sys.exit(1)
 command = f'wget --retry-on-host-error --retry-on-http-error=500 -T10 -t6 -L "{model_url}" -O {model_path}'
-status = os.system(command)
+resp_h = get_resp(model_url, False).headers
+size = int(resp_h.get('Content-Length', 0))
+lm = resp_h.get('Last-Modified', '')
+meta_file = model_path.rstrip(ext) + 'meta'
+# 比较文件大小和最后修改时间，都相同则不下载
+if os.path.isfile(model_path) and os.path.isfile(meta_file):
+    saved_size = os.path.getsize(model_path)
+    saved_lm = ''
+    for line in open(meta_file):
+        k, _, v = line.partition(':')
+        if k.strip().lower() == 'last-modified':
+            saved_lm = v.strip()
+    if size and size == saved_size and lm and lm == saved_lm:
+        print('INFO: The file is already fully retrieved; nothing to do.\n')
+    else:
+        status = os.system(command)
+else:
+    status = os.system(command)
 if not status == 0:
     print('ERROR: An error occurred during the download process.')
     sys.exit(1)
+if lm:
+    with open(meta_file, 'w') as f:
+        f.write(f'Last-Modified: {lm}\n')
 
 # 修改配置文件
 if os.path.isfile('./change-config.sh') and os.path.isfile('./config/conf.yaml'):
