@@ -1,5 +1,4 @@
 #!/bin/bash
-set -e
 
 KATAGO_BACKEND=${1^^}
 WEIGHT_FILE=$2
@@ -29,7 +28,7 @@ if [ -f ./cuda-keyring.deb ]; then
   dpkg -i cuda-keyring.deb
   rm -f cuda-keyring.deb
 fi
-apt-get update -qq -y || true
+apt-get update -qq -y
 
 CUDA_VERSION=0
 if ldconfig -p |grep 'libcudart\.so\.12' >/dev/null 2>&1; then
