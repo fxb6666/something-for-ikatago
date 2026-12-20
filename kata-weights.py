@@ -288,4 +288,4 @@ if os.path.isfile(cfg_path) and os.path.isfile("threads.json"):
         _ = os.system(rf'sed -i -E "s/^(numSearchThreads =).*/\1 {numThreads}/" {cfg_path}')
         _ = os.system(f'sed -n "/^numSearchThreads/p" {cfg_path}')
     else:
-        print('\033[43;1mWARN\033[0m: No matching search threads found. Please modify the search threads manually.')
+        print('\033[43;30m WARN \033[0m No matching search threads found. Please modify the search threads manually.')
