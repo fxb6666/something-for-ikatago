@@ -29,7 +29,7 @@ if [ -f ./cuda-keyring.deb ]; then
   dpkg -i cuda-keyring.deb
   rm -f cuda-keyring.deb
 fi
-apt-get update -qq -y
+apt-get update -qq -y || true
 
 CUDA_VERSION=0
 if ldconfig -p |grep 'libcudart\.so\.12' >/dev/null 2>&1; then
