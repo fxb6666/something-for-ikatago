@@ -264,7 +264,8 @@ command = f'wget --retry-on-host-error --retry-on-http-error=500 -T10 -t6 -L "{m
 resp_h = get_resp(model_url, False).headers
 size = int(resp_h.get('Content-Length', 0))
 lm = resp_h.get('Last-Modified', '')
-meta_file = model_path.rstrip(ext) + 'meta'
+meta_file = model_path.split(ext)[0] + 'meta'
+status = 0
 # 比较文件大小和最后修改时间，都相同则不下载
 if os.path.isfile(model_path) and os.path.isfile(meta_file):
     saved_size = os.path.getsize(model_path)
