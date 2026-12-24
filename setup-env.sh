@@ -5,7 +5,7 @@ trap on_error ERR
 
 KATAGO_BACKEND=${1^^}
 WEIGHT_FILE=$2
-RELEASE_VERSION=v1.5.1
+RELEASE_VERSION=v1.5.2
 GPU_NAME=`nvidia-smi -q | grep "Product Name" | cut -d":" -f2 | tr -cd '[:alnum:]._-'`
 #GPU_NAME=TeslaT4
 
