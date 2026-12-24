@@ -1,4 +1,7 @@
 #!/bin/bash
+set -eo pipefail
+on_error(){ rc=$?; printf "\033[41;30m ERROR \033[0m %s\n" "${BASH_SOURCE[0]}: line ${BASH_LINENO[0]}: $BASH_COMMAND  (status: $rc)" >&2; }
+trap on_error ERR
 
 KATAGO_BACKEND=${1^^}
 WEIGHT_FILE=$2
@@ -28,7 +31,7 @@ if [ -f ./cuda-keyring.deb ]; then
   dpkg -i cuda-keyring.deb
   rm -f cuda-keyring.deb
 fi
-apt-get update -qq -y
+apt-get update -qq -y || true
 
 CUDA_VERSION=0
 if ldconfig -p |grep 'libcudart\.so\.12' >/dev/null 2>&1; then
@@ -67,7 +70,7 @@ cp ./data/bins/gtp_human5k_example.cfg ./data/configs/human_gtp.cfg
 
 # download weights
 wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/$RELEASE_VERSION/kata-weights.py" -O kata-weights.py
-python3 ./kata-weights.py "$WEIGHT_FILE" "$KATAGO_BACKEND"
+python3 -u ./kata-weights.py "$WEIGHT_FILE" "$KATAGO_BACKEND"
 wget --retry-on-host-error --retry-on-http-error=500 -T 10 -t 5 -c -O ./data/weights/human.bin.gz "https://media.katagotraining.org/uploaded/networks/models_extra/b18c384nbt-humanv0.bin.gz"
 
 # install dependencies
@@ -110,5 +113,6 @@ elif [ "$KATAGO_BACKEND" == "TENSORRT" ]; then
   fi
 fi
 ldconfig &>/dev/null
+apt-get -q clean
 
 chmod 755 ./ikatago-server
