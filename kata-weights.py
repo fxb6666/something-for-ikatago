@@ -3,8 +3,7 @@
 
 '''
 功能：此脚本可下载KataGo官网的所有权重文件，并支持使用第三方下载链接。
-提示：'lxml'模块可用时效率更高。
-注意：当存在“./data/weights”目录时，将无提示直接下载文件到此目录，同名文件会被覆盖。
+提示：当存在“./data/weights”目录时，将无提示下载文件到此目录；若文件大小和同名meta文件都与响应头中的信息一致则不会重复下载。
 
 一、基本参数
 1. 参数示例：AUTO，NEW，18b，b18，18b-new，18bs8526，b18s8526。仅以18b举例，其它块（block）数同理。
@@ -265,6 +264,9 @@ resp_h = get_resp(model_url, False).headers
 size = int(resp_h.get('Content-Length', 0))
 lm = resp_h.get('Last-Modified', '')
 meta_file = model_path.split(ext)[0] + 'meta'
+if lm:
+    with open(meta_file, 'w') as f:
+        f.write(f'Last-Modified: {lm}\n')
 status = 0
 # 比较文件大小和最后修改时间，都相同则不下载
 if os.path.isfile(model_path) and os.path.isfile(meta_file):
@@ -283,9 +285,6 @@ else:
 if not status == 0:
     print('ERROR: An error occurred during the download process.')
     sys.exit(1)
-if lm:
-    with open(meta_file, 'w') as f:
-        f.write(f'Last-Modified: {lm}\n')
 
 # 修改配置文件
 if os.path.isfile('./change-config.sh') and os.path.isfile('./config/conf.yaml'):
