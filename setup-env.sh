@@ -95,16 +95,14 @@ if [ "$KATAGO_BACKEND" == "CUDA" ]; then
   fi
 elif [ "$KATAGO_BACKEND" == "TENSORRT" ]; then
   if [[ $CUDA_VERSION == 12 ]]; then
-    if ! ldconfig -p |grep 'libnvinfer\.so\.10' &>/dev/null; then
+    if ! dpkg-query -f '${Version}' -W libnvinfer10 2>/dev/null | grep -q '10\.2\.0'; then
       wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvinfer10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvinfer10.deb
       wget "https://developer.download.nvidia.cn/compute/cuda/repos/ubuntu2204/x86_64/libnvonnxparsers10_10.2.0.19-1+cuda12.5_amd64.deb" -O libnvonnxparsers10.deb
       dpkg -i libnvinfer10.deb libnvonnxparsers10.deb
       rm -f libnvinfer10.deb libnvonnxparsers10.deb
     fi
   else
-    if ! ldconfig -p |grep 'libnvinfer\.so\.10' &>/dev/null; then
-      apt-get install -y libnvinfer10=10.16.1.11-1+cuda13.2 libnvonnxparsers10=10.16.1.11-1+cuda13.2
-    fi
+    apt-get install -y libnvinfer10=10.16.1.11-1+cuda13.2 libnvonnxparsers10=10.16.1.11-1+cuda13.2
   fi
   if [ "$GPU_NAME" == "TeslaT4" ] && env |grep "^COLAB" &>/dev/null; then
     wget -q -T 10 -t 5 "https://github.com/fxb6666/something-for-ikatago/releases/download/v1.5.0-file.1/trtcache.tar.xz" -O trtcache.tar.xz
